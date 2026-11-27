@@ -1,0 +1,70 @@
+services:
+  threadtrace-db:
+    image: postgres:16-alpine
+    container_name: threadtrace-db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-threadtrace}
+      POSTGRES_USER: ${POSTGRES_USER:-threadtrace}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-threadtrace_local_dev}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U threadtrace -d threadtrace"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    deploy:
+      resources:
+        limits:
+          memory: 1536M
+
+  threadtrace-redis:
+    image: redis:7-alpine
+    container_name: threadtrace-redis
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--maxmemory", "192mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  threadtrace-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: threadtrace-app
+    depends_on:
+      threadtrace-db:
+        condition: service_healthy
+      threadtrace-redis:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      DB_HOST: threadtrace-db
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB:-threadtrace}
+      DB_USER: ${POSTGRES_USER:-threadtrace}
+      DB_PASS: ${POSTGRES_PASSWORD:-threadtrace_local_dev}
+      REDIS_HOST: threadtrace-redis
+      REDIS_PORT: 6379
+      EVIDENCE_STORAGE_DIR: /app/storage/evidence
+    ports:
+      - "8080:8080"
+    volumes:
+      - evidence_data:/app/storage/evidence
+    deploy:
+      resources:
+        limits:
+          memory: 1536M
+
+volumes:
+  pgdata:
+  evidence_data:

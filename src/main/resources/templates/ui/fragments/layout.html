@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title} + ' — ThreadTrace DPP'">ThreadTrace Enterprise DPP</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+        .scrollbar-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    </style>
+</head>
+<body>
+
+<!-- Desktop-First Persistent Left Sidebar (adapts to drawer on tablet/mobile) -->
+<aside th:fragment="sidebar" id="appSidebar"
+       class="fixed inset-y-0 left-0 z-40 w-64 xl:w-72 bg-slate-950 text-slate-200 flex flex-col border-r border-slate-800 transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+    <div class="h-16 px-5 flex items-center justify-between border-b border-slate-800/80">
+        <a href="/" class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-slate-950 shadow">
+                <i data-lucide="layers" class="w-5 h-5"></i>
+            </div>
+            <div>
+                <div class="font-bold text-white tracking-tight leading-tight">ThreadTrace</div>
+                <div class="text-[11px] text-emerald-400 font-medium">Enterprise DPP Platform</div>
+            </div>
+        </a>
+        <button onclick="toggleSidebar()" class="lg:hidden text-slate-400 hover:text-white p-1">
+            <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+    </div>
+
+    <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-6 scrollbar-thin">
+        <div>
+            <div class="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Command Center</div>
+            <div class="space-y-1">
+                <a href="/" th:classappend="${currentPath == '/' ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'text-slate-300 hover:bg-slate-800/70 hover:text-white'}"
+                   class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Overview Dashboard
+                </a>
+                <a href="/ui/trace" th:classappend="${currentPath == '/ui/trace' ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'text-slate-300 hover:bg-slate-800/70 hover:text-white'}"
+                   class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition">
+                    <i data-lucide="network" class="w-4 h-4"></i> Trace &amp; Footprint <span class="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">FR3/6</span>
+                </a>
+                <a href="/ui/operations" th:classappend="${currentPath == '/ui/operations' ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'text-slate-300 hover:bg-slate-800/70 hover:text-white'}"
+                   class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition">
+                    <i data-lucide="factory" class="w-4 h-4"></i> Factory Operations <span class="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">FR1/2/4</span>
+                </a>
+                <a href="/ui/compliance" th:classappend="${currentPath == '/ui/compliance' ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'text-slate-300 hover:bg-slate-800/70 hover:text-white'}"
+                   class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition">
+                    <i data-lucide="shield-check" class="w-4 h-4"></i> Evidence &amp; Hash-Chain <span class="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">FR5/10</span>
+                </a>
+                <a href="/ui/import" th:classappend="${currentPath == '/ui/import' ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'text-slate-300 hover:bg-slate-800/70 hover:text-white'}"
+                   class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition">
+                    <i data-lucide="upload-cloud" class="w-4 h-4"></i> Bulk Import <span class="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">FR9</span>
+                </a>
+                <a href="/ui/passports" th:classappend="${currentPath == '/ui/passports' ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'text-slate-300 hover:bg-slate-800/70 hover:text-white'}"
+                   class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition">
+                    <i data-lucide="qr-code" class="w-4 h-4"></i> Passports &amp; Proxy <span class="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">FR7/8</span>
+                </a>
+            </div>
+        </div>
+
+        <div>
+            <div class="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Quick Tools</div>
+            <div class="space-y-1">
+                <a th:href="${user.brandTenantId == 'ALPINE-BRAND' ? '/passports/DPP-ST-ALP-LOT-ALP-CTN-102' : '/passports/DPP-ST-100-LOT-CTN-104'}" target="_blank"
+                   class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-teal-300 hover:bg-teal-500/10 transition">
+                    <i data-lucide="external-link" class="w-4 h-4"></i> Public QR Passport
+                </a>
+                <a href="/swagger-ui.html" target="_blank"
+                   class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+                    <i data-lucide="book-open" class="w-4 h-4"></i> Swagger OpenAPI
+                </a>
+                <a href="/h2-console" target="_blank"
+                   class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+                    <i data-lucide="database" class="w-4 h-4"></i> H2 Database Console
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="p-4 border-t border-slate-800/80 bg-slate-900/60">
+        <div th:if="${user.authenticated}" class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-full bg-indigo-600/30 border border-indigo-400/40 flex items-center justify-center text-indigo-300 font-bold text-sm"
+                 th:text="${#strings.substring(user.role, 0, 1)}">A</div>
+            <div class="min-w-0 flex-1">
+                <div class="text-xs font-semibold text-white truncate" th:text="${user.displayName}">User</div>
+                <div class="text-[11px] text-slate-400 truncate">
+                    <span th:text="'ROLE_' + ${user.role}">ROLE_ADMIN</span>
+                    <span th:if="${user.brandTenantId != null}" th:text="' · ' + ${user.brandTenantId}"></span>
+                </div>
+            </div>
+            <form th:action="@{/logout}" method="post">
+                <button type="submit" title="Sign Out" class="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                </button>
+            </form>
+        </div>
+        <div th:unless="${user.authenticated}" class="space-y-2">
+            <div class="text-xs text-slate-400">Browsing as <strong class="text-white">Guest</strong></div>
+            <a href="/login" class="block w-full text-center py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
+                Sign In / Switch Role
+            </a>
+        </div>
+    </div>
+</aside>
+
+<!-- Sticky Top Bar -->
+<header th:fragment="topbar"
+        class="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur border-b border-slate-200 px-4 lg:px-8 flex items-center justify-between gap-4">
+    <div class="flex items-center gap-3 min-w-0">
+        <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <h1 class="text-lg font-bold text-slate-900 truncate" th:text="${pageTitle != null ? pageTitle : 'ThreadTrace Workspace'}">Workspace</h1>
+    </div>
+
+    <div class="flex items-center gap-2.5">
+        <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span> H2 + Caffeine Active
+        </span>
+        <a th:if="${!user.authenticated}" href="/login"
+           class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+            Role Login
+        </a>
+        <a th:if="${user.authenticated}" href="/login"
+           class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
+            <i data-lucide="repeat" class="w-3.5 h-3.5"></i> Switch Role
+        </a>
+        <button type="button" onclick="toggleJsonDrawer()"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-medium transition">
+            <i data-lucide="code-2" class="w-3.5 h-3.5"></i> Inspect JSON
+        </button>
+    </div>
+</header>
+
+<!-- Toast Stack + Collapsible JSON Drawer + Shared JS Helpers -->
+<div th:fragment="scripts">
+    <div id="toastStack" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-md pointer-events-none"></div>
+
+    <div id="jsonDrawer"
+         class="fixed bottom-0 right-0 left-0 lg:left-64 xl:left-72 z-40 bg-slate-950 text-slate-100 border-t border-slate-700 shadow-2xl transform translate-y-full transition-transform duration-200">
+        <div class="px-5 py-2.5 flex items-center justify-between border-b border-slate-800">
+            <div class="flex items-center gap-2 text-xs font-semibold text-emerald-400">
+                <i data-lucide="terminal" class="w-4 h-4"></i>
+                <span id="jsonDrawerTitle">Optional Raw JSON Inspector</span>
+            </div>
+            <button onclick="toggleJsonDrawer(false)" class="text-slate-400 hover:text-white text-xs px-2 py-1 rounded hover:bg-slate-800">Close</button>
+        </div>
+        <pre id="jsonDrawerBody" class="p-4 text-xs font-mono overflow-auto max-h-72 text-slate-200 scrollbar-thin">Trigger any action to capture its JSON payload here.</pre>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => { if (window.lucide) lucide.createIcons(); });
+        function toggleSidebar() { document.getElementById('appSidebar')?.classList.toggle('-translate-x-full'); }
+        function toggleJsonDrawer(force) {
+            const d = document.getElementById('jsonDrawer');
+            if (!d) return;
+            if (force === true) d.classList.remove('translate-y-full');
+            else if (force === false) d.classList.add('translate-y-full');
+            else d.classList.toggle('translate-y-full');
+        }
+        function setRawJson(title, data) {
+            const t = document.getElementById('jsonDrawerTitle');
+            const b = document.getElementById('jsonDrawerBody');
+            if (t) t.textContent = title;
+            if (b) b.textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+        }
+        function escapeHtml(s) {
+            return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+        }
+        function showToast(msg, type = 'success', action = null) {
+            const stack = document.getElementById('toastStack');
+            if (!stack) return;
+            const styles = {
+                success: 'bg-emerald-600 text-white border-emerald-500',
+                error: 'bg-rose-600 text-white border-rose-500',
+                warning: 'bg-amber-600 text-white border-amber-500',
+                info: 'bg-slate-800 text-white border-slate-700'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-sm font-medium flex items-center justify-between gap-3 ${styles[type] || styles.info}`;
+            const textSpan = document.createElement('span');
+            textSpan.textContent = msg;
+            el.appendChild(textSpan);
+            if (action && action.href && action.label) {
+                const link = document.createElement('a');
+                link.href = action.href;
+                link.target = '_blank';
+                link.rel = 'noopener';
+                link.className = 'shrink-0 px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-white text-xs font-bold underline decoration-white/60 transition';
+                link.textContent = action.label;
+                el.appendChild(link);
+            }
+            stack.appendChild(el);
+            const ttl = action ? 8000 : 4500;
+            setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 300ms'; setTimeout(() => el.remove(), 300); }, ttl);
+        }
+        async function apiCall(url, options = {}) {
+            const res = await fetch(url, options);
+            const text = await res.text();
+            let parsed = text;
+            try { parsed = text ? JSON.parse(text) : {}; } catch (_) {}
+            setRawJson(`${options.method || 'GET'} ${url} — HTTP ${res.status}`, parsed);
+            if (!res.ok) {
+                const detail = (parsed && (parsed.detail || parsed.message || parsed.title)) || `HTTP ${res.status}`;
+                const err = new Error(detail);
+                err.status = res.status;
+                err.payload = parsed;
+                throw err;
+            }
+            return { status: res.status, data: parsed, headers: res.headers };
+        }
+    </script>
+</div>
+</body>
+</html>

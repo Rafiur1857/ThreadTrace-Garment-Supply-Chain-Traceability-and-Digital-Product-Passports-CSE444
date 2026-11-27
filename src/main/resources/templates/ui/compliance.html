@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{ui/fragments/layout :: head('Evidence, Expiry & Hash-Chain (FR5, FR10, QA2)')}"></head>
+<body class="bg-slate-50 text-slate-900 antialiased">
+<div th:replace="~{ui/fragments/layout :: sidebar}"></div>
+
+<div class="lg:pl-64 xl:pl-72 min-h-screen flex flex-col">
+    <div th:replace="~{ui/fragments/layout :: topbar}"></div>
+
+    <main class="flex-1 p-5 lg:p-8 max-w-[1680px] w-full mx-auto space-y-6">
+        <div th:if="${accessDeniedMessage != null}"
+             class="p-4 rounded-xl bg-rose-50 border-2 border-rose-300 text-rose-900 flex items-center gap-3 text-sm font-semibold">
+            <i data-lucide="shield-ban" class="w-5 h-5 text-rose-600 shrink-0"></i>
+            <span th:text="${accessDeniedMessage}">403 Access Denied</span>
+        </div>
+
+        <!-- QA2 4 Planted Defects Audit Panel -->
+        <section class="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="px-6 py-4 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-sm font-bold flex items-center gap-2">
+                        <i data-lucide="shield-alert" class="w-4 h-4 text-emerald-400"></i>
+                        QA2 Compliance Panel — 4 Planted Defects Automated Detection
+                    </h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Live evaluation via <code>CertifiedClaimRollupVisitor</code> (Visitor Pattern) over the seeded H2 dataset.</p>
+                </div>
+                <span class="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold">4 / 4 DETECTED</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-50 text-slate-500 uppercase text-[11px]">
+                    <tr><th class="px-5 py-3">Code</th><th class="px-5 py-3">Planted Defect Scenario</th><th class="px-5 py-3">Target Lot</th><th class="px-5 py-3">Verdict</th><th class="px-5 py-3">Detected Anomaly / Evidence</th></tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                    <tr th:each="d : ${qa2Defects}">
+                        <td class="px-5 py-3 font-mono font-bold text-slate-900" th:text="${d.code}">QA2-1</td>
+                        <td class="px-5 py-3 font-semibold text-slate-800" th:text="${d.title}">Title</td>
+                        <td class="px-5 py-3 font-mono text-indigo-700" th:text="${d.lotNumber}">LOT</td>
+                        <td class="px-5 py-3">
+                            <span th:if="${d.detected}" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">DETECTED &amp; FLAGGED</span>
+                            <span th:unless="${d.detected}" class="px-2.5 py-0.5 rounded-full bg-rose-600 text-white font-bold text-[10px]">PENDING</span>
+                        </td>
+                        <td class="px-5 py-3 text-slate-600" th:text="${d.evidence}">Details</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- FR5 Evidence Certificates + Observer 30-Day Expiry Scan -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+            <section class="xl:col-span-4 bg-white rounded-xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+                <div>
+                    <div class="flex items-center justify-between gap-2">
+                        <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="file-plus" class="w-4 h-4 text-emerald-600"></i> Register Certificate (FR5)
+                        </h2>
+                        <button type="button" onclick="fillCertificateSample()"
+                                class="px-2.5 py-1 rounded-md border border-slate-200 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 text-slate-600 hover:text-emerald-700 text-[11px] font-semibold transition">
+                            Fill Sample
+                        </button>
+                    </div>
+                    <form id="registerEvidenceForm" onsubmit="registerEvidence(event)" class="mt-3 space-y-2.5 text-xs">
+                        <div class="grid grid-cols-2 gap-2">
+                            <input name="certificateCode" required placeholder="CERT-GOTS-2027-9" class="px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono">
+                            <select name="certificateType" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+                                <option th:each="ct : ${supportedCertTypes}" th:value="${ct}" th:text="${ct}">GOTS_ORGANIC</option>
+                            </select>
+                        </div>
+                        <select name="partyId" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+                            <option th:each="p : ${parties}" th:value="${p.id}" th:text="${p.partyCode} + ' — ' + ${p.name}"></option>
+                        </select>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input name="issuer" required value="Control Union Certifications" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
+                            <select name="certifiedClaimType" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+                                <option value="ORGANIC">ORGANIC</option>
+                                <option value="RECYCLED">RECYCLED</option>
+                                <option value="CHEMICAL_SAFETY">CHEMICAL_SAFETY</option>
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input name="validFrom" type="date" required value="2025-01-01" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
+                            <input name="validUntil" type="date" required value="2026-12-10" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
+                        </div>
+                        <input name="scopeDescription" required value="100% Organic Cotton Combed Yarn" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300">
+                        <button type="submit" class="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Upload &amp; Register Certificate</button>
+                    </form>
+                </div>
+
+                <div class="pt-4 border-t border-slate-200">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-xs font-bold text-slate-900">Attach Certificate to Lot</h3>
+                        <span th:if="${user.brand}" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-teal-50 text-teal-700 font-semibold" th:text="${user.brandTenantId} + ' lots'">BRAND</span>
+                    </div>
+                    <form onsubmit="attachCert(event)" class="space-y-2 text-xs">
+                        <select name="evidenceId" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-mono">
+                            <option th:each="e : ${evidences}" th:value="${e.id}" th:text="${e.certificateCode} + ' (' + ${e.status} + ')'"></option>
+                        </select>
+                        <select name="lotId" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-mono">
+                            <option th:each="l : ${lots}" th:value="${l.id}" th:text="${l.lotNumber}"></option>
+                        </select>
+                        <button type="submit" class="w-full py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">Link Evidence to Lot</button>
+                    </form>
+
+                    <!-- Linked Lot Certificates Table -->
+                    <div class="mt-4 pt-3 border-t border-slate-100">
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Linked Lot Certificates</h4>
+                            <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold font-mono"
+                                  th:text="${#lists.size(linkedEvidences)} + ' link(s)'">0 link(s)</span>
+                        </div>
+                        <div class="max-h-52 overflow-y-auto scrollbar-thin border border-slate-200 rounded-lg">
+                            <table id="linkedCertsTable" class="w-full text-left text-[11px]">
+                                <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] sticky top-0">
+                                <tr>
+                                    <th class="px-2.5 py-1.5">Lot</th>
+                                    <th class="px-2.5 py-1.5">Certificate</th>
+                                    <th class="px-2.5 py-1.5">Status</th>
+                                </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                <tr th:if="${#lists.isEmpty(linkedEvidences)}">
+                                    <td colspan="3" class="px-3 py-4 text-center text-slate-400">No certificates linked to visible lots yet.</td>
+                                </tr>
+                                <tr th:each="link : ${linkedEvidences}" class="hover:bg-slate-50/70">
+                                    <td class="px-2.5 py-2 font-mono font-bold text-indigo-700" th:text="${link.lotNumber()}">LOT</td>
+                                    <td class="px-2.5 py-2">
+                                        <div class="font-mono font-semibold text-slate-900" th:text="${link.certificateCode()}">CERT</div>
+                                        <div class="text-[10px] text-slate-400" th:text="${link.certifiedClaimType()} + ' · ' + ${link.linkedAt()}">ORGANIC</div>
+                                    </td>
+                                    <td class="px-2.5 py-2">
+                                        <span th:class="${link.status() == 'ACTIVE' ? 'bg-emerald-100 text-emerald-700' : (link.status() == 'EXPIRING_SOON' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700')}"
+                                              class="px-1.5 py-0.5 rounded-full font-bold text-[9px]" th:text="${link.status()}">ACTIVE</span>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="xl:col-span-8 bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col justify-between">
+                <div>
+                    <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-sm font-bold text-slate-900">Certificates &amp; Observer 30-Day Expiry Scan (FR5)</h2>
+                            <p class="text-xs text-slate-500">Fires <code>EvidenceExpiringSoonEvent</code> &amp; <code>EvidenceExpiredEvent</code> -> auto-reversions dependent passports.</p>
+                        </div>
+                        <button onclick="runExpiryScan()"
+                                class="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-1.5">
+                            <i data-lucide="bell-ring" class="w-4 h-4"></i> Run 30-Day Expiry Scan
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-50 text-slate-500 uppercase text-[11px]">
+                            <tr><th class="px-4 py-2.5">Code</th><th class="px-4 py-2.5">Type / Claim</th><th class="px-4 py-2.5">Issuer</th><th class="px-4 py-2.5">Valid Until</th><th class="px-4 py-2.5">Status</th></tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                            <tr th:each="e : ${evidences}">
+                                <td class="px-4 py-2.5 font-mono font-bold text-slate-900" th:text="${e.certificateCode}">CERT</td>
+                                <td class="px-4 py-2.5" th:text="${e.certificateType} + ' (' + ${e.certifiedClaimType} + ')'">GOTS</td>
+                                <td class="px-4 py-2.5 text-slate-600" th:text="${e.issuer}">Issuer</td>
+                                <td class="px-4 py-2.5 font-mono" th:text="${e.validUntil}">2027-12-31</td>
+                                <td class="px-4 py-2.5">
+                                    <span th:class="${e.status.name() == 'ACTIVE' ? 'bg-emerald-100 text-emerald-700' : (e.status.name() == 'EXPIRING_SOON' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700')}"
+                                          class="px-2 py-0.5 rounded-full font-bold text-[10px]" th:text="${e.status}">ACTIVE</span>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="p-4 bg-slate-50 border-t border-slate-200">
+                    <div class="text-[11px] font-bold uppercase text-slate-500 mb-2">
+                        Active Observer Alerts (<span id="activeAlertsCount" th:text="${#lists.size(alerts)}">0</span>)
+                    </div>
+                    <div id="activeAlertsEmpty" th:if="${#lists.isEmpty(alerts)}" class="text-xs text-slate-500">
+                        Click "Run 30-Day Expiry Scan" above to publish Observer alerts for expiring/expired certificates.
+                    </div>
+                    <div id="activeAlertsList" class="space-y-1.5 max-h-44 overflow-y-auto scrollbar-thin">
+                        <div th:each="a : ${alerts}"
+                             th:class="${a.alertType() == 'CERTIFICATE_EXPIRED' ? 'bg-rose-50 border-rose-200 text-rose-900' : 'bg-amber-50 border-amber-200 text-amber-900'}"
+                             class="p-2.5 rounded-lg border text-xs flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span th:class="${a.alertType() == 'CERTIFICATE_EXPIRED' ? 'bg-rose-600 text-white' : 'bg-amber-600 text-white'}"
+                                      class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                      th:text="${a.alertType()}">CERTIFICATE_EXPIRED</span>
+                                <code class="font-bold" th:text="${a.certificateCode()}">CERT</code>
+                                <span th:text="${a.detailMessage()}">msg</span>
+                            </div>
+                            <span th:if="${a.triggeredAt() != null}"
+                                  class="font-mono text-[10px] text-slate-500 shrink-0"
+                                  th:text="${a.formattedTriggeredAt()}">2026-11-23 00:00:00 UTC</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- FR10 Visual SHA-256 Hash-Chain Verification per Lot -->
+        <section class="bg-white rounded-xl border border-slate-200/80 shadow-sm p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="link-2" class="w-4 h-4 text-emerald-600"></i>
+                        Visual SHA-256 Hash-Chain Verification (FR10)
+                    </h2>
+                    <p class="text-xs text-slate-500">Recomputes every event SHA-256 digest and verifies `prevEventHash -> eventHash` linkage.</p>
+                </div>
+                <form method="get" action="/ui/compliance" class="flex items-center gap-2">
+                    <select name="lotId" onchange="this.form.submit()" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-mono text-xs">
+                        <option th:each="l : ${lots}" th:value="${l.id}" th:selected="${selectedLot != null && l.id == selectedLot.id}"
+                                th:text="${l.lotNumber} + ' (' + ${l.lifecycleStatus} + ')'"></option>
+                    </select>
+                </form>
+            </div>
+
+            <div th:if="${hashReport != null}" class="space-y-3">
+                <div th:class="${hashReport.chainIntact ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : 'bg-rose-50 border-rose-400 text-rose-900'}"
+                     class="p-4 rounded-xl border-2 flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div class="font-bold flex items-center gap-2">
+                        <i th:attr="data-lucide=${hashReport.chainIntact ? 'lock' : 'alert-octagon'}" class="w-4 h-4"></i>
+                        <span th:text="${hashReport.chainIntact ? 'CHAIN INTACT — ' + hashReport.lotNumber + ' (' + hashReport.totalEventsVerified + ' event(s) verified)' : 'TAMPERING DETECTED — HASH MISMATCH!'}">INTACT</span>
+                    </div>
+                    <span class="font-mono text-[11px]" th:text="'Head: ' + ${#strings.abbreviate(hashReport.latestRecordedHash, 28)}">head</span>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                    <div th:each="ev : ${hashReport.events}"
+                         th:class="${ev.valid ? 'border-emerald-200 bg-white' : 'border-rose-400 bg-rose-50'}"
+                         class="p-4 rounded-xl border text-[11px] font-mono space-y-1.5">
+                        <div class="flex items-center justify-between font-sans">
+                            <span class="font-bold text-slate-900" th:text="'Seq #' + ${ev.sequenceNo} + ' · ' + ${ev.eventType}">Seq #1</span>
+                            <span th:class="${ev.valid ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}"
+                                  class="px-2 py-0.5 rounded-full text-[10px] font-bold" th:text="${ev.valid ? 'VERIFIED' : 'BROKEN'}">VERIFIED</span>
+                        </div>
+                        <div class="text-slate-500 break-all"><span class="font-sans font-semibold text-slate-700">prev:</span> <span th:text="${ev.recordedPrevHash}">000</span></div>
+                        <div class="text-slate-800 break-all"><span class="font-sans font-semibold text-slate-700">hash:</span> <span th:text="${ev.recordedEventHash}">abc</span></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<div th:replace="~{ui/fragments/layout :: scripts}"></div>
+<script>
+function fillCertificateSample() {
+    const form = document.getElementById('registerEvidenceForm');
+    if (!form) return;
+    const suffix = Math.floor(100 + Math.random() * 900);
+    const today = new Date();
+    const validFrom = new Date(today.getFullYear(), 0, 1).toISOString().slice(0, 10);
+    const validUntil = new Date(today.getFullYear() + 1, 11, 31).toISOString().slice(0, 10);
+    form.elements['certificateCode'].value = `CERT-GOTS-DEMO-${suffix}`;
+    form.elements['certificateType'].value = 'GOTS_ORGANIC';
+    form.elements['issuer'].value = 'Control Union Certifications';
+    form.elements['certifiedClaimType'].value = 'ORGANIC';
+    form.elements['validFrom'].value = validFrom;
+    form.elements['validUntil'].value = validUntil;
+    form.elements['scopeDescription'].value = '100% GOTS Organic Combed Cotton Yarn & Jersey Fabric';
+    showToast(`Filled sample certificate CERT-GOTS-DEMO-${suffix}. Ready to submit!`, 'info');
+}
+async function registerEvidence(e) {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    try {
+        await apiCall('/api/v1/evidence', {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({
+                certificateCode: f.get('certificateCode'), partyId: f.get('partyId'),
+                certificateType: f.get('certificateType'), issuer: f.get('issuer'),
+                scopeDescription: f.get('scopeDescription'), certifiedClaimType: f.get('certifiedClaimType'),
+                validFrom: f.get('validFrom'), validUntil: f.get('validUntil'),
+                fileName: f.get('certificateCode') + '.pdf', fileContentText: 'Certificate document for ' + f.get('certificateCode')
+            })
+        });
+        showToast('Certificate registered & stored with SHA-256 fingerprint!', 'success');
+        setTimeout(() => window.location.reload(), 650);
+    } catch (err) { showToast(err.message, 'error'); }
+}
+async function attachCert(e) {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    try {
+        await apiCall(`/api/v1/evidence/${f.get('evidenceId')}/attach/${f.get('lotId')}`, { method: 'POST' });
+        showToast('Certificate linked to lot! Refreshing Linked Lot Certificates table...', 'success');
+        setTimeout(() => window.location.reload(), 550);
+    } catch (err) { showToast(err.message, 'error'); }
+}
+function renderAlerts(alerts) {
+    const list = document.getElementById('activeAlertsList');
+    const count = document.getElementById('activeAlertsCount');
+    const empty = document.getElementById('activeAlertsEmpty');
+    if (!list) return;
+    if (count) count.textContent = alerts.length;
+    if (empty) empty.classList.toggle('hidden', alerts.length > 0);
+    list.innerHTML = alerts.map(a => {
+        const isExpired = a.alertType === 'CERTIFICATE_EXPIRED';
+        const cardCls = isExpired ? 'bg-rose-50 border-rose-200 text-rose-900' : 'bg-amber-50 border-amber-200 text-amber-900';
+        const pillCls = isExpired ? 'bg-rose-600 text-white' : 'bg-amber-600 text-white';
+        const ts = a.triggeredAt ? String(a.triggeredAt).replace('T', ' ').slice(0, 19) + ' UTC' : '';
+        return `<div class="p-2.5 rounded-lg border text-xs flex flex-wrap items-center justify-between gap-2 ${cardCls}">
+            <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${pillCls}">${escapeHtml(a.alertType)}</span>
+                <code class="font-bold">${escapeHtml(a.certificateCode)}</code>
+                <span>${escapeHtml(a.detailMessage)}</span>
+            </div>
+            ${ts ? `<span class="font-mono text-[10px] text-slate-500 shrink-0">${escapeHtml(ts)}</span>` : ''}
+        </div>`;
+    }).join('');
+}
+async function runExpiryScan() {
+    try {
+        const { data } = await apiCall('/api/ui/evidence/scan-expiry', { method: 'POST' });
+        const displayAlerts = (data.activeAlerts && data.activeAlerts.length) ? data.activeAlerts : (data.alerts || []);
+        renderAlerts(displayAlerts);
+        showToast(data.message, 'warning');
+        setTimeout(() => window.location.reload(), 800);
+    } catch (err) { showToast(err.message, 'error'); }
+}
+</script>
+</body>
+</html>

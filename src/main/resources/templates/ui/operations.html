@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{ui/fragments/layout :: head('Factory Operations (FR1, FR2, FR4)')}"></head>
+<body class="bg-slate-50 text-slate-900 antialiased">
+<div th:replace="~{ui/fragments/layout :: sidebar}"></div>
+
+<div class="lg:pl-64 xl:pl-72 min-h-screen flex flex-col">
+    <div th:replace="~{ui/fragments/layout :: topbar}"></div>
+
+    <main class="flex-1 p-5 lg:p-8 max-w-[1680px] w-full mx-auto space-y-6">
+        <!-- Row 1: FR1 Party / Facility Registration + FR2 Receive Lot -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+            <!-- FR1 Register Party -->
+            <section class="xl:col-span-4 bg-white rounded-xl border border-slate-200/80 shadow-sm p-5">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="building-2" class="w-4 h-4 text-emerald-600"></i> Register Party (FR1)
+                    </h2>
+                    <button th:if="${!user.brand}" type="button" onclick="fillPartySample()"
+                            class="px-2.5 py-1 rounded-md border border-slate-200 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 text-slate-600 hover:text-emerald-700 text-[11px] font-semibold transition">
+                        Fill Sample
+                    </button>
+                </div>
+
+                <div th:if="${user.brand}"
+                     class="mt-3 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2">
+                    <i data-lucide="lock" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+                    <div>
+                        <div class="font-bold">Read-Only for Brand Accounts (QA3)</div>
+                        <div class="mt-0.5 text-[11px] text-amber-800">
+                            <code>ADMIN</code> role is required to register global supply-chain parties, factories, or production lines.
+                            Lot actions on the right remain scoped to <strong th:text="${user.brandTenantId}">BRAND</strong>.
+                        </div>
+                    </div>
+                </div>
+
+                <form id="registerPartyForm" onsubmit="registerParty(event)"
+                      th:classappend="${user.brand ? 'opacity-50 pointer-events-none select-none' : ''}"
+                      class="mt-3 space-y-2.5 text-xs">
+                    <div class="grid grid-cols-2 gap-2">
+                        <input name="partyCode" required placeholder="SUP-DYE-BD04" th:disabled="${user.brand}" class="px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono">
+                        <select name="partyType" th:disabled="${user.brand}" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+                            <option th:each="t : ${partyTypes}" th:value="${t}" th:text="${t}">GARMENT_FACTORY</option>
+                        </select>
+                    </div>
+                    <input name="name" required placeholder="Bengal Eco Dye House Ltd." th:disabled="${user.brand}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300">
+                    <div class="grid grid-cols-3 gap-2">
+                        <input name="countryCode" required value="BD" placeholder="BD" th:disabled="${user.brand}" class="px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono">
+                        <input name="publicRegion" required placeholder="Narayanganj" th:disabled="${user.brand}" class="col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300">
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <input name="brandTenantId" th:value="${user.brandTenantId != null ? user.brandTenantId : 'NORDIC-BRAND'}" th:disabled="${user.brand}" class="px-2 py-1.5 rounded-lg border border-slate-300 font-mono">
+                        <input name="unitPriceUsd" type="number" step="0.01" value="6.50" placeholder="USD" th:disabled="${user.brand}" class="px-2 py-1.5 rounded-lg border border-slate-300 font-mono">
+                        <input name="workerCount" type="number" min="1" value="420" placeholder="Workers" th:disabled="${user.brand}" class="px-2 py-1.5 rounded-lg border border-slate-300 font-mono">
+                    </div>
+                    <input name="exactAddress" required placeholder="Plot 19, Adamjee EPZ, Narayanganj (Confidential)" th:disabled="${user.brand}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300">
+                    <button type="submit" th:disabled="${user.brand}" class="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-400 text-white font-semibold">Register Party</button>
+                </form>
+
+                <!-- Quick Production Line Form -->
+                <div class="mt-4 pt-4 border-t border-slate-200">
+                    <h3 class="text-xs font-bold text-slate-800 mb-2">Register Production Line (FR1)</h3>
+                    <form onsubmit="registerLine(event)"
+                          th:classappend="${user.brand ? 'opacity-50 pointer-events-none select-none' : ''}"
+                          class="grid grid-cols-2 gap-2 text-xs">
+                        <select name="facilityId" th:disabled="${user.brand}" class="col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+                            <option th:each="f : ${facilities}" th:value="${f.id}" th:text="${f.facilityCode} + ' — ' + ${f.facilityName}"></option>
+                        </select>
+                        <input name="lineCode" required placeholder="LINE-SEW-01" th:disabled="${user.brand}" class="px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono">
+                        <input name="dailyCapacityPieces" type="number" min="1" value="1200" th:disabled="${user.brand}" class="px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono">
+                        <button type="submit" th:disabled="${user.brand}" class="col-span-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:bg-slate-400 text-white font-semibold">Add Production Line</button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- FR2 Receive New Lot -->
+            <section class="xl:col-span-4 bg-white rounded-xl border border-slate-200/80 shadow-sm p-5">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="package-plus" class="w-4 h-4 text-indigo-600"></i> Receive Initial Lot (FR2 RECEIVE)
+                    </h2>
+                    <button type="button" onclick="fillReceiveSample()"
+                            class="px-2.5 py-1 rounded-md border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-300 text-slate-600 hover:text-indigo-700 text-[11px] font-semibold transition">
+                        Fill Sample
+                    </button>
+                </div>
+                <form id="receiveLotForm" onsubmit="receiveLot(event)"
+                      th:attr="data-locked-brand=${user.brand ? user.brandTenantId : ''}"
+                      class="mt-3 space-y-2.5 text-xs">
+                    <div class="grid grid-cols-2 gap-2">
+                        <input name="lotNumber" required placeholder="LOT-YARN-NEW1" class="px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono">
+                        <input name="styleCode" required value="ST-100" class="px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono">
+                    </div>
+                    <select name="facilityId" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+                        <option th:each="f : ${facilities}" th:value="${f.id}" th:text="${f.facilityCode} + ' — ' + ${f.facilityName}"></option>
+                    </select>
+                    <input name="materialDescription" required value="Organic Combed Cotton Yarn" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300">
+                    <input name="fiberComposition" required value="100% Organic Cotton" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300">
+                    <div class="grid grid-cols-3 gap-2">
+                        <input name="equivalentMassKg" type="number" step="0.01" required value="100.00" placeholder="kg" class="px-2 py-1.5 rounded-lg border border-slate-300 font-mono">
+                        <input name="pieceCount" type="number" min="0" value="400" placeholder="pcs" class="px-2 py-1.5 rounded-lg border border-slate-300 font-mono">
+                        <input name="brandTenantId" th:value="${user.brandTenantId != null ? user.brandTenantId : 'NORDIC-BRAND'}"
+                               th:readonly="${user.brand}"
+                               th:classappend="${user.brand ? 'bg-slate-100 text-slate-600 cursor-not-allowed' : ''}"
+                               class="px-2 py-1.5 rounded-lg border border-slate-300 font-mono">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="text-[11px] text-slate-600">Organic %<input name="claimedOrganicPct" type="number" step="0.01" value="100.00" class="mt-0.5 w-full px-2 py-1 rounded border border-slate-300 font-mono"></label>
+                        <label class="text-[11px] text-slate-600">Recycled %<input name="claimedRecycledPct" type="number" step="0.01" value="0.00" class="mt-0.5 w-full px-2 py-1 rounded border border-slate-300 font-mono"></label>
+                    </div>
+                    <button type="submit" class="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">Record RECEIVE Event</button>
+                </form>
+            </section>
+
+            <!-- FR2/FR4 Record Step Event + Split / Merge -->
+            <section class="xl:col-span-4 bg-white rounded-xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+                <div>
+                    <div class="flex items-center justify-between gap-2">
+                        <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="scissors" class="w-4 h-4 text-amber-600"></i> Record Step Event (FR2, FR4)
+                        </h2>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="fillStepSample()"
+                                    class="px-2 py-0.5 rounded-md border border-slate-200 bg-slate-50 hover:bg-amber-50 hover:border-amber-300 text-slate-600 hover:text-amber-700 text-[11px] font-semibold transition">
+                                Fill Sample
+                            </button>
+                            <span id="stepLossBadge" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-mono font-bold">Loss: 8.00%</span>
+                        </div>
+                    </div>
+                    <form id="recordStepForm" onsubmit="recordStep(event)" class="mt-2.5 space-y-2 text-xs">
+                        <select name="lotId" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-mono">
+                            <option th:each="l : ${lots}" th:value="${l.id}"
+                                    th:attr="data-mass=${l.equivalentMassKg},data-status=${l.lifecycleStatus}"
+                                    th:text="${l.lotNumber} + ' (' + ${l.lifecycleStatus} + ', ' + ${l.equivalentMassKg} + 'kg)'"></option>
+                        </select>
+                        <div class="grid grid-cols-2 gap-2">
+                            <select name="eventType" class="px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold">
+                                <option value="CUT">CUT (&le;12% loss)</option>
+                                <option value="SEW">SEW (&le;3% loss)</option>
+                                <option value="WASH_DYE">WASH_DYE (&le;4%)</option>
+                                <option value="FINISH">FINISH (&le;2%)</option>
+                                <option value="PACK">PACK (&le;1%)</option>
+                                <option value="SHIP">SHIP (0%)</option>
+                                <option value="CORRECTION">CORRECTION</option>
+                            </select>
+                            <select name="facilityId" class="px-2 py-1.5 rounded-lg border border-slate-300 bg-white">
+                                <option th:each="f : ${facilities}" th:value="${f.id}" th:text="${f.facilityCode}"></option>
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <input id="stepInKg" name="inputMassKg" type="number" step="0.01" value="100.00" oninput="calcStepLoss()" placeholder="In kg" class="px-2 py-1.5 rounded-lg border border-slate-300 font-mono">
+                            <input id="stepOutKg" name="outputMassKg" type="number" step="0.01" value="92.00" oninput="calcStepLoss()" placeholder="Out kg" class="px-2 py-1.5 rounded-lg border border-slate-300 font-mono">
+                            <input name="outputPieces" type="number" value="350" placeholder="Pcs" class="px-2 py-1.5 rounded-lg border border-slate-300 font-mono">
+                        </div>
+                        <button type="submit" class="w-full py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold">Record Event &amp; Check Mass Balance</button>
+                    </form>
+                </div>
+
+                <!-- 1->2 Split Lot Form -->
+                <div class="pt-3 border-t border-slate-200">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <h3 class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                            <i data-lucide="git-fork" class="w-3.5 h-3.5 text-emerald-600"></i> Split Lot (1 &rarr; 2 Children, FR2)
+                        </h3>
+                        <button type="button" onclick="fillSplitSample()"
+                                class="px-2 py-0.5 rounded-md border border-slate-200 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 text-slate-600 hover:text-emerald-700 text-[11px] font-semibold transition">
+                            Fill Sample
+                        </button>
+                    </div>
+                    <form id="splitLotForm" onsubmit="splitLot(event)" class="space-y-2 text-xs">
+                        <select name="parentLotId" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-mono">
+                            <option th:each="l : ${lots}" th:value="${l.id}"
+                                    th:attr="data-mass=${l.equivalentMassKg},data-status=${l.lifecycleStatus}"
+                                    th:text="${l.lotNumber} + ' (' + ${l.equivalentMassKg} + 'kg)'"></option>
+                        </select>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input name="child1" required placeholder="LOT-SPLIT-A" class="px-2 py-1.5 rounded-lg border border-slate-300 font-mono">
+                            <input name="child1Kg" type="number" step="0.01" value="50.00" class="px-2 py-1.5 rounded-lg border border-slate-300 font-mono">
+                            <input name="child2" required placeholder="LOT-SPLIT-B" class="px-2 py-1.5 rounded-lg border border-slate-300 font-mono">
+                            <input name="child2Kg" type="number" step="0.01" value="44.00" class="px-2 py-1.5 rounded-lg border border-slate-300 font-mono">
+                        </div>
+                        <input type="hidden" name="facilityId" th:value="${!#lists.isEmpty(facilities) ? facilities[0].id : ''}">
+                        <button type="submit" class="w-full py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold">Execute 1&rarr;2 Split</button>
+                    </form>
+                </div>
+            </section>
+        </div>
+
+        <!-- Lots Table with Live Compliance Flag Status -->
+        <section class="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h2 class="text-sm font-bold text-slate-900">Production Lot Ledger (<span th:text="${#lists.size(lots)}">0</span>)</h2>
+                <span class="text-xs text-slate-500">Cutting loss cap: 12% | Sewing loss cap: 3% (QA5)</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-50 text-slate-500 uppercase text-[11px]">
+                    <tr>
+                        <th class="px-4 py-3">Lot Number</th>
+                        <th class="px-4 py-3">Style / Brand</th>
+                        <th class="px-4 py-3">Mass / Pcs</th>
+                        <th class="px-4 py-3">Verified Org / Rec</th>
+                        <th class="px-4 py-3">State</th>
+                        <th class="px-4 py-3">Compliance Flag (FR4)</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                    <tr th:each="l : ${lots}" class="hover:bg-slate-50/70">
+                        <td class="px-4 py-3 font-mono font-bold text-slate-900" th:text="${l.lotNumber}">LOT</td>
+                        <td class="px-4 py-3" th:text="${l.styleCode} + ' · ' + ${l.brandTenantId}">ST</td>
+                        <td class="px-4 py-3 font-mono" th:text="${l.equivalentMassKg} + ' kg / ' + ${l.pieceCount}">0</td>
+                        <td class="px-4 py-3 font-mono" th:text="${l.verifiedOrganicPct} + '% / ' + ${l.verifiedRecycledPct} + '%'">100%</td>
+                        <td class="px-4 py-3">
+                            <span th:class="${l.lifecycleStatus.name() == 'QUARANTINED' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}"
+                                  class="px-2 py-0.5 rounded-full font-bold text-[10px]" th:text="${l.lifecycleStatus}">RECEIVED</span>
+                        </td>
+                        <td class="px-4 py-3 text-slate-600">
+                            <span th:if="${l.complianceFlagged}" class="text-rose-700 font-semibold" th:text="${l.complianceFlagReason}">Flagged</span>
+                            <span th:unless="${l.complianceFlagged}" class="text-emerald-700 font-medium">OK</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Registered Parties Directory (Confidential Columns Strictly Auditor/Admin Only!) -->
+        <section class="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h2 class="text-sm font-bold text-slate-900">Supply-Chain Parties &amp; Facilities (<span th:text="${#lists.size(parties)}">0</span>)</h2>
+                <span th:if="${user.privileged}" class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[11px] font-bold">Auditor/Admin View (Confidential Fields Visible)</span>
+                <span th:unless="${user.privileged}" class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">Brand Scoped (Prices, Addresses &amp; Workers Redacted)</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-50 text-slate-500 uppercase text-[11px]">
+                    <tr>
+                        <th class="px-4 py-2.5">Code</th><th class="px-4 py-2.5">Name</th><th class="px-4 py-2.5">Type</th><th class="px-4 py-2.5">Region</th>
+                        <th class="px-4 py-2.5" th:if="${user.privileged}">Unit Price (USD)</th>
+                        <th class="px-4 py-2.5" th:if="${user.privileged}">Exact Address</th>
+                        <th class="px-4 py-2.5 text-right" th:if="${user.privileged}">Workers</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                    <tr th:each="p : ${parties}">
+                        <td class="px-4 py-2.5 font-mono font-bold text-slate-900" th:text="${p.partyCode}">CODE</td>
+                        <td class="px-4 py-2.5 font-medium" th:text="${p.name}">Name</td>
+                        <td class="px-4 py-2.5" th:text="${p.partyType}">TYPE</td>
+                        <td class="px-4 py-2.5" th:text="${p.publicRegion} + ', ' + ${p.countryCode}">BD</td>
+                        <td class="px-4 py-2.5 font-mono text-amber-700 font-bold" th:if="${user.privileged}" th:text="'$' + ${p.unitPriceUsd}">$4.85</td>
+                        <td class="px-4 py-2.5 text-slate-600" th:if="${user.privileged}" th:text="${p.exactAddress}">Addr</td>
+                        <td class="px-4 py-2.5 text-right font-mono font-bold" th:if="${user.privileged}" th:text="${p.workerCount}">640</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</div>
+
+<div th:replace="~{ui/fragments/layout :: scripts}"></div>
+<script>
+function fillPartySample() {
+    const f = document.getElementById('registerPartyForm');
+    if (!f) return;
+    const n = Math.floor(100 + Math.random() * 900);
+    f.elements['partyCode'].value = `SUP-DYE-BD${n}`;
+    f.elements['name'].value = `Bengal Eco Dye House #${n} Ltd.`;
+    f.elements['countryCode'].value = 'BD';
+    f.elements['publicRegion'].value = 'Narayanganj';
+    f.elements['unitPriceUsd'].value = '5.85';
+    f.elements['workerCount'].value = '380';
+    f.elements['exactAddress'].value = `Plot ${n % 90 + 10}, Adamjee EPZ, Narayanganj`;
+    showToast(`Filled sample party SUP-DYE-BD${n}.`, 'info');
+}
+function fillReceiveSample() {
+    const f = document.getElementById('receiveLotForm');
+    if (!f) return;
+    const n = Math.floor(100 + Math.random() * 900);
+    const lockedBrand = f.dataset.lockedBrand;
+    f.elements['lotNumber'].value = `LOT-DEMO-${n}`;
+    f.elements['styleCode'].value = 'ST-2026';
+    f.elements['materialDescription'].value = 'Organic Combed Cotton Yarn (Demo Batch)';
+    f.elements['fiberComposition'].value = '100% GOTS Organic Cotton';
+    f.elements['equivalentMassKg'].value = '100.00';
+    f.elements['pieceCount'].value = '400';
+    if (!lockedBrand) {
+        f.elements['brandTenantId'].value = 'NORDIC-BRAND';
+    }
+    f.elements['claimedOrganicPct'].value = '100.00';
+    f.elements['claimedRecycledPct'].value = '0.00';
+    showToast(`Filled sample receive lot LOT-DEMO-${n}.`, 'info');
+}
+function fillStepSample() {
+    const f = document.getElementById('recordStepForm');
+    if (!f) return;
+    const sel = f.elements['lotId'];
+    if (!sel || !sel.options.length) return;
+    let chosenIdx = 0;
+    for (let i = 0; i < sel.options.length; i++) {
+        const st = sel.options[i].dataset.status;
+        if (st === 'RECEIVED' || st === 'IN_PRODUCTION') { chosenIdx = i; break; }
+    }
+    sel.selectedIndex = chosenIdx;
+    const opt = sel.options[chosenIdx];
+    const mass = parseFloat(opt.dataset.mass) || 100.0;
+    const status = opt.dataset.status || 'RECEIVED';
+    const nextEvent = status === 'RECEIVED' ? 'CUT' : (status === 'IN_PRODUCTION' ? 'SEW' : (status === 'PACKED' ? 'SHIP' : 'CORRECTION'));
+    const lossFactor = nextEvent === 'CUT' ? 0.92 : (nextEvent === 'SEW' ? 0.98 : 1.00);
+    f.elements['eventType'].value = nextEvent;
+    f.elements['inputMassKg'].value = mass.toFixed(2);
+    f.elements['outputMassKg'].value = (mass * lossFactor).toFixed(2);
+    f.elements['outputPieces'].value = '360';
+    calcStepLoss();
+    showToast(`Filled compliant ${nextEvent} step for ${opt.text.split(' ')[0]}.`, 'info');
+}
+function fillSplitSample() {
+    const f = document.getElementById('splitLotForm');
+    if (!f) return;
+    const sel = f.elements['parentLotId'];
+    if (!sel || !sel.options.length) return;
+    let chosenIdx = 0;
+    for (let i = 0; i < sel.options.length; i++) {
+        const st = sel.options[i].dataset.status;
+        if (st === 'RECEIVED' || st === 'IN_PRODUCTION') { chosenIdx = i; break; }
+    }
+    sel.selectedIndex = chosenIdx;
+    const opt = sel.options[chosenIdx];
+    const mass = parseFloat(opt.dataset.mass) || 100.0;
+    const n = Math.floor(100 + Math.random() * 900);
+    f.elements['child1'].value = `LOT-SPL-${n}-A`;
+    f.elements['child1Kg'].value = (mass * 0.52).toFixed(2);
+    f.elements['child2'].value = `LOT-SPL-${n}-B`;
+    f.elements['child2Kg'].value = (mass * 0.42).toFixed(2);
+    showToast(`Filled 1->2 split (6% cutting loss) from ${opt.text.split(' ')[0]}.`, 'info');
+}
+function calcStepLoss() {
+    const i = parseFloat(document.getElementById('stepInKg').value) || 0;
+    const o = parseFloat(document.getElementById('stepOutKg').value) || 0;
+    const loss = i > 0 ? ((i - o) / i) * 100 : 0;
+    const b = document.getElementById('stepLossBadge');
+    b.textContent = `Loss: ${loss.toFixed(2)}%`;
+    b.className = (loss > 12 || loss < 0)
+        ? 'px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-mono font-bold'
+        : 'px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-mono font-bold';
+}
+async function registerParty(e) {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    try {
+        await apiCall('/api/v1/parties', {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({
+                partyCode: f.get('partyCode'), name: f.get('name'), partyType: f.get('partyType'),
+                countryCode: f.get('countryCode'), publicRegion: f.get('publicRegion'),
+                brandTenantId: f.get('brandTenantId'), unitPriceUsd: parseFloat(f.get('unitPriceUsd')),
+                exactAddress: f.get('exactAddress'), workerCount: parseInt(f.get('workerCount'), 10)
+            })
+        });
+        showToast('Party registered successfully!', 'success');
+        setTimeout(() => window.location.reload(), 650);
+    } catch (err) { showToast(err.message, 'error'); }
+}
+async function registerLine(e) {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    try {
+        await apiCall('/api/v1/production-lines', {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({
+                facilityId: f.get('facilityId'), lineCode: f.get('lineCode'),
+                processType: 'SEW', dailyCapacityPieces: parseInt(f.get('dailyCapacityPieces'), 10)
+            })
+        });
+        showToast('Production line registered!', 'success');
+        setTimeout(() => window.location.reload(), 650);
+    } catch (err) { showToast(err.message, 'error'); }
+}
+async function receiveLot(e) {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const kg = parseFloat(f.get('equivalentMassKg'));
+    try {
+        await apiCall('/api/v1/lots/receive', {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({
+                lotNumber: f.get('lotNumber'), styleCode: f.get('styleCode'), brandTenantId: f.get('brandTenantId'),
+                facilityId: f.get('facilityId'), materialDescription: f.get('materialDescription'),
+                fiberComposition: f.get('fiberComposition'), quantity: kg, unitOfMeasure: 'KG',
+                equivalentMassKg: kg, pieceCount: parseInt(f.get('pieceCount'), 10),
+                claimedOrganicPct: parseFloat(f.get('claimedOrganicPct')), claimedRecycledPct: parseFloat(f.get('claimedRecycledPct')),
+                waterLiters: 25.0, energyKwh: 10.0, notes: 'Received via Operations Workbench'
+            })
+        });
+        showToast(`Lot ${f.get('lotNumber')} received with genesis SHA-256 hash!`, 'success');
+        setTimeout(() => window.location.reload(), 650);
+    } catch (err) { showToast(err.message, 'error'); }
+}
+async function recordStep(e) {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const inKg = parseFloat(f.get('inputMassKg'));
+    const outKg = parseFloat(f.get('outputMassKg'));
+    const type = f.get('eventType');
+    try {
+        await apiCall('/api/v1/lots/events', {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({
+                lotId: f.get('lotId'), eventType: type, processStep: type, facilityId: f.get('facilityId'),
+                inputQuantity: inKg, outputQuantity: outKg, unitOfMeasure: 'KG',
+                inputMassKg: inKg, outputMassKg: outKg, outputPieces: parseInt(f.get('outputPieces'), 10),
+                waterLiters: 10.0, energyKwh: 12.0, notes: 'Recorded via Operations Workbench'
+            })
+        });
+        showToast(`${type} event recorded & SHA-256 hash-chained!`, 'success');
+        setTimeout(() => window.location.reload(), 650);
+    } catch (err) { showToast(err.message, 'error'); }
+}
+async function splitLot(e) {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    try {
+        await apiCall('/api/v1/lots/split', {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({
+                parentLotId: f.get('parentLotId'), eventType: 'CUT', processStep: 'CUT', facilityId: f.get('facilityId'),
+                waterLiters: 5.0, energyKwh: 10.0,
+                children: [
+                    { childLotNumber: f.get('child1'), outputQuantity: parseFloat(f.get('child1Kg')), unitOfMeasure: 'KG', outputMassKg: parseFloat(f.get('child1Kg')), outputPieces: 200 },
+                    { childLotNumber: f.get('child2'), outputQuantity: parseFloat(f.get('child2Kg')), unitOfMeasure: 'KG', outputMassKg: parseFloat(f.get('child2Kg')), outputPieces: 180 }
+                ],
+                notes: 'Split via UI Workbench'
+            })
+        });
+        showToast('Lot split into 2 children with lineage edges!', 'success');
+        setTimeout(() => window.location.reload(), 650);
+    } catch (err) { showToast(err.message, 'error'); }
+}
+</script>
+</body>
+</html>

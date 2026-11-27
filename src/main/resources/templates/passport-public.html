@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="'Digital Product Passport — ' + ${passport.passportUid}">Digital Product Passport</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
+<!-- PUBLIC BUYER DIGITAL PRODUCT PASSPORT — NO LOGIN REQUIRED, STRICT QA3 SAFE (ZERO CONFIDENTIAL FIELDS) -->
+<header class="bg-slate-950 text-white border-b border-slate-800">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-slate-950">
+                <i data-lucide="leaf" class="w-5 h-5"></i>
+            </div>
+            <div>
+                <div class="font-bold tracking-tight text-sm sm:text-base">ThreadTrace Digital Product Passport</div>
+                <div class="text-[11px] text-emerald-400">EU ESPR Public Buyer Transparency View</div>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <a href="/" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition">
+                Workspace
+            </a>
+        </div>
+    </div>
+</header>
+
+<main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-10 space-y-6">
+    <!-- Hero Product Card + Version Selector (FR7) + Scannable QR Code -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 lg:p-8">
+        <div class="flex flex-col md:flex-row justify-between gap-6">
+            <div class="flex-1 space-y-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold inline-flex items-center gap-1"
+                          th:if="${passport.hashChainVerified}">
+                        <i data-lucide="badge-check" class="w-3.5 h-3.5"></i> SHA-256 Hash-Chain Verified
+                    </span>
+                    <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-mono font-bold"
+                          th:text="'EU DPP v' + ${passport.versionNumber}">EU DPP v2</span>
+                    <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-mono font-semibold"
+                          th:text="${passport.passportUid}">DPP-ST-100-LOT-CTN-104</span>
+                </div>
+
+                <h1 class="text-2xl lg:text-3xl font-bold text-slate-900 tracking-tight"
+                    th:text="${passport.productDescription}">Organic Combed Cotton Garment</h1>
+
+                <div class="flex flex-wrap gap-x-6 gap-y-1.5 text-sm text-slate-600">
+                    <span>Style: <strong class="text-slate-900 font-mono" th:text="${passport.styleCode}">ST-100</strong></span>
+                    <span>Brand: <strong class="text-slate-900" th:text="${passport.brandTenantId}">NORDIC-BRAND</strong></span>
+                    <span>Lot: <strong class="text-slate-900 font-mono" th:text="${passport.shipmentLotNumber}">LOT-CTN-104</strong></span>
+                </div>
+
+                <!-- FR7 Version Selector (v1, v2, ...) -->
+                <div class="pt-2 flex flex-wrap items-center gap-2" th:if="${availableVersions != null && !#lists.isEmpty(availableVersions)}">
+                    <span class="text-xs font-semibold text-slate-500 inline-flex items-center gap-1">
+                        <i data-lucide="history" class="w-3.5 h-3.5"></i> Version History:
+                    </span>
+                    <a th:each="ver : ${availableVersions}"
+                       th:href="@{'/passports/' + ${passport.passportUid} + '?version=' + ${ver}}"
+                       th:class="${ver == passport.versionNumber ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-300 hover:border-emerald-500'}"
+                       class="px-3 py-1 rounded-lg border text-xs font-semibold transition"
+                       th:text="'v' + ${ver}">v1</a>
+                </div>
+            </div>
+
+            <!-- QR Code -->
+            <div class="flex flex-row md:flex-col items-center gap-4 md:gap-2 p-4 rounded-xl bg-slate-50 border border-slate-200 shrink-0 self-start">
+                <img th:src="@{'/passports/' + ${passport.passportUid} + '/qr.png'}" alt="Digital Product Passport QR Code"
+                     class="w-28 h-28 sm:w-32 sm:h-32 rounded-lg bg-white p-1.5 border border-slate-200 shadow-sm"/>
+                <div class="text-left md:text-center">
+                    <div class="text-xs font-bold text-slate-800">Scan to Verify</div>
+                    <div th:if="${etag != null}" class="text-[10px] text-slate-500 font-mono mt-0.5" th:text="'ETag ' + ${#strings.abbreviate(etag, 16)}">ETag</div>
+                    <a th:href="@{'/api/v1/passports/public/' + ${passport.passportUid}}" target="_blank"
+                       class="inline-block mt-1 text-[11px] font-semibold text-emerald-700 hover:underline">Public JSON API &rarr;</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Material Composition + Verified Claims + Footprint Per Piece -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <section class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i> Material Composition &amp; Verified Claims
+            </h2>
+            <p class="text-sm font-medium text-slate-700" th:text="${passport.fiberComposition}">100% GOTS Organic Cotton</p>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+                    <div class="text-xs font-semibold text-emerald-800">Verified Organic Content</div>
+                    <div class="mt-1 text-3xl font-bold text-emerald-700 font-mono" th:text="${passport.verifiedOrganicPct} + '%'">100%</div>
+                </div>
+                <div class="p-4 rounded-xl bg-teal-50 border border-teal-200">
+                    <div class="text-xs font-semibold text-teal-800">Verified Recycled Content</div>
+                    <div class="mt-1 text-3xl font-bold text-teal-700 font-mono" th:text="${passport.verifiedRecycledPct} + '%'">0%</div>
+                </div>
+            </div>
+            <div class="pt-2">
+                <div class="text-xs font-semibold text-slate-500 mb-2">Active Non-Expired Certifications</div>
+                <div class="flex flex-wrap gap-2">
+                    <span th:each="cert : ${passport.activeCertifications}"
+                          class="px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-bold" th:text="${cert}">CERT-GOTS-2027-OK</span>
+                    <span th:if="${#lists.isEmpty(passport.activeCertifications)}" class="text-xs text-slate-500">No active certifications listed.</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-6" th:if="${passport.footprintPerPiece != null}">
+            <div class="flex items-center justify-between mb-1">
+                <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="globe-2" class="w-4 h-4 text-emerald-600"></i> Environmental Footprint (Per Piece)
+                </h2>
+                <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px] font-mono font-semibold"
+                      th:text="${passport.footprintPerPiece.allocationMethod}">BY_MASS</span>
+            </div>
+            <p class="text-xs text-slate-500 mb-5">Cradle-to-gate impact rolled up across every production step.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-100">
+                    <div class="text-xs font-semibold text-emerald-700">Carbon (CO2e)</div>
+                    <div class="mt-2 text-2xl font-bold text-slate-900 font-mono" th:text="${passport.footprintPerPiece.co2eKgPerPiece}">0</div>
+                    <div class="text-xs text-slate-500">kg CO2e / piece</div>
+                </div>
+                <div class="p-4 rounded-xl bg-sky-50 border border-sky-100">
+                    <div class="text-xs font-semibold text-sky-700">Water Used</div>
+                    <div class="mt-2 text-2xl font-bold text-slate-900 font-mono" th:text="${passport.footprintPerPiece.waterLitersPerPiece}">0</div>
+                    <div class="text-xs text-slate-500">Litres / piece</div>
+                </div>
+                <div class="p-4 rounded-xl bg-amber-50 border border-amber-100">
+                    <div class="text-xs font-semibold text-amber-700">Energy Used</div>
+                    <div class="mt-2 text-2xl font-bold text-slate-900 font-mono" th:text="${passport.footprintPerPiece.energyKwhPerPiece}">0</div>
+                    <div class="text-xs text-slate-500">kWh / piece</div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Supply-Chain Origin Timeline (Public City/Region + Country ONLY — ZERO confidential fields) -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 lg:p-8">
+        <h2 class="text-base font-bold text-slate-900 mb-1 flex items-center gap-2">
+            <i data-lucide="route" class="w-4 h-4 text-indigo-600"></i> Supply-Chain Origin Timeline
+        </h2>
+        <p class="text-xs text-slate-500 mb-5">Verified production steps and public facility regions from spinning mill to export packing.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div th:each="step, stat : ${passport.originByProcessStep}"
+                 class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[11px] font-bold" th:text="${step.processStep}">SEW</span>
+                        <span class="text-[11px] font-mono text-slate-400" th:text="'Step ' + ${stat.count}">Step 1</span>
+                    </div>
+                    <div class="text-sm font-bold text-slate-900" th:text="${step.facilityName}">Facility</div>
+                </div>
+                <div class="mt-3 pt-2 border-t border-slate-200 text-xs text-slate-600 flex items-center gap-1">
+                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-600"></i>
+                    <span th:text="${step.publicCityOrRegion} + ', ' + ${step.countryCode}">Gazipur, BD</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Care, End-of-Life & Custom Disclosures -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <section class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="recycle" class="w-4 h-4 text-teal-600"></i> Care, Repair &amp; End-of-Life Circularity
+            </h2>
+            <div>
+                <div class="text-xs font-semibold uppercase text-slate-500 mb-1">Care &amp; Repair</div>
+                <p class="text-sm text-slate-700" th:text="${passport.careAndRepairGuidance}">Wash cold.</p>
+            </div>
+            <div class="pt-3 border-t border-slate-100">
+                <div class="text-xs font-semibold uppercase text-slate-500 mb-1">End-of-Life Guidance</div>
+                <p class="text-sm text-slate-700" th:text="${passport.endOfLifeGuidance}">Recycle.</p>
+            </div>
+        </section>
+
+        <section class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <h2 class="text-base font-bold text-slate-900 mb-3 flex items-center gap-2">
+                <i data-lucide="sparkles" class="w-4 h-4 text-indigo-600"></i> Additional Disclosures (QA5 Extensible Fields)
+            </h2>
+            <dl class="divide-y divide-slate-100 text-sm" th:if="${passport.customPassportFields != null && !passport.customPassportFields.isEmpty()}">
+                <div th:each="entry : ${passport.customPassportFields}" class="py-2.5 flex justify-between gap-4">
+                    <dt class="text-slate-500 font-medium" th:text="${entry.key}">key</dt>
+                    <dd class="text-slate-900 font-semibold text-right" th:text="${entry.value}">val</dd>
+                </div>
+            </dl>
+            <p th:if="${passport.customPassportFields == null || passport.customPassportFields.isEmpty()}" class="text-xs text-slate-500">
+                Standard EU ESPR fields published.
+            </p>
+        </section>
+    </div>
+</main>
+<script>if (window.lucide) lucide.createIcons();</script>
+</body>
+</html>

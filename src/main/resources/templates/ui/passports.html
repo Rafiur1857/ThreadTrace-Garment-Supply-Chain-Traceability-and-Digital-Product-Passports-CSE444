@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{ui/fragments/layout :: head('Passports, Audience Proxy & Config (FR7, FR8, QA3–QA5)')}"></head>
+<body class="bg-slate-50 text-slate-900 antialiased">
+<div th:replace="~{ui/fragments/layout :: sidebar}"></div>
+
+<div class="lg:pl-64 xl:pl-72 min-h-screen flex flex-col">
+    <div th:replace="~{ui/fragments/layout :: topbar}"></div>
+
+    <main class="flex-1 p-5 lg:p-8 max-w-[1680px] w-full mx-auto space-y-6">
+        <!-- Publish / Re-version Passport Bar (Builder Pattern — FR7) -->
+        <section class="bg-white rounded-xl border border-slate-200/80 shadow-sm p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600"></i> Publish or Re-Version Digital Product Passport (v1 &rarr; v2, Builder Pattern — FR7)
+                </h2>
+                <span th:if="${user.brand}" class="px-2.5 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-[11px] font-semibold">
+                    Scoped strictly to <span class="font-mono" th:text="${user.brandTenantId}">BRAND</span> lots &amp; passports
+                </span>
+            </div>
+            <form onsubmit="publishPassport(event)" class="grid grid-cols-1 md:grid-cols-12 gap-3 text-xs items-end">
+                <div class="md:col-span-4">
+                    <label class="block font-semibold text-slate-600 mb-1">Shipment / Product Lot</label>
+                    <select name="shipmentLotId" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono">
+                        <option th:each="l : ${lots}" th:value="${l.id}" th:text="${l.lotNumber} + ' (' + ${l.styleCode} + ', ' + ${l.brandTenantId} + ')'"></option>
+                    </select>
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block font-semibold text-slate-600 mb-1">Allocation (FR6)</label>
+                    <select name="allocationStrategy" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold">
+                        <option value="BY_MASS">BY_MASS</option>
+                        <option value="BY_PIECE_COUNT">BY_PIECE_COUNT</option>
+                    </select>
+                </div>
+                <div class="md:col-span-3">
+                    <label class="block font-semibold text-slate-600 mb-1">Publish Reason</label>
+                    <input name="reason" value="NEW_VERSION_RELEASE" class="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono">
+                </div>
+                <div class="md:col-span-3">
+                    <button type="submit" class="w-full py-2 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-sm">
+                        Publish New Version
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Audience Protection Proxy Tester (FR8, QA3) -->
+        <section class="bg-white rounded-xl border border-slate-200/80 shadow-sm p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="shield-check" class="w-4 h-4 text-indigo-600"></i>
+                        Audience Protection Proxy Tester (FR8 &amp; QA3 Confidentiality / Cross-Brand Isolation)
+                    </h2>
+                    <p class="text-xs text-slate-500">Live preview through <code>AudienceProtectionPassportProxy</code> comparing Public, Brand, and Auditor projections.</p>
+                </div>
+                <button type="button" onclick="testCrossBrand403(this)"
+                        th:attr="data-rival-uid=${rivalPassportUid},data-rival-tenant=${rivalTestTenant}"
+                        class="px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-sm">
+                    Test Cross-Brand 403 Refusal (QA3)
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 text-xs items-end">
+                <div class="md:col-span-4">
+                    <label class="block font-semibold text-slate-600 mb-1">Passport UID</label>
+                    <select id="proxyUid" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono">
+                        <option th:each="uid : ${proxyPassportUids}" th:value="${uid}" th:text="${uid}">DPP-ST-100-LOT-CTN-104</option>
+                    </select>
+                </div>
+                <div class="md:col-span-3">
+                    <label class="block font-semibold text-slate-600 mb-1">Audience Role</label>
+                    <select id="proxyRole" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold">
+                        <option value="PUBLIC">PUBLIC (Consumer)</option>
+                        <option value="BRAND">BRAND (Tenant-Scoped)</option>
+                        <option th:if="${user.privileged}" value="AUDITOR">AUDITOR (Unredacted)</option>
+                    </select>
+                </div>
+                <div class="md:col-span-3">
+                    <label class="block font-semibold text-slate-600 mb-1">X-Brand-Tenant (for BRAND)</label>
+                    <select id="proxyTenant" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono">
+                        <option th:if="${user.brand}" th:value="${user.brandTenantId}" th:text="${user.brandTenantId}">BRAND</option>
+                        <option th:unless="${user.brand}" value="NORDIC-BRAND">NORDIC-BRAND</option>
+                        <option th:unless="${user.brand}" value="ALPINE-BRAND">ALPINE-BRAND</option>
+                    </select>
+                </div>
+                <div class="md:col-span-2">
+                    <button onclick="runProxyPreview()" class="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">
+                        Preview View
+                    </button>
+                </div>
+            </div>
+
+            <!-- Live Preview Result Banner + Cards -->
+            <div id="proxyBanner" class="hidden p-4 rounded-xl border-2 text-xs font-semibold"></div>
+            <div id="proxyVisual" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                    <div class="font-bold text-slate-900">Passport Metadata &amp; Verified Claims</div>
+                    <div id="proxyMeta" class="space-y-1 text-slate-700"></div>
+                </div>
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                    <div class="font-bold text-slate-900">Confidential Auditor Fields (unitPriceUsd, exactAddress, workerCount)</div>
+                    <div id="proxySecrets" class="space-y-1"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Published Passports Grid + QA5 application.yml Active Thresholds -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+            <section id="passportCardsGrid" class="xl:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-4 content-start">
+                <div th:each="p : ${passports}"
+                     th:attr="data-passport-uid=${p.passportUid}"
+                     class="bg-white rounded-xl border border-slate-200/80 shadow-sm p-4 flex items-center gap-4 transition">
+                    <img th:src="@{'/passports/' + ${p.passportUid} + '/qr.png'}" alt="QR" class="w-20 h-20 rounded-xl border border-slate-200 bg-white p-1 shrink-0"/>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2">
+                            <span class="font-mono text-xs font-bold text-slate-900 truncate" th:text="${p.passportUid}">DPP</span>
+                            <span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-bold" th:text="'v' + ${p.versionNumber}">v2</span>
+                        </div>
+                        <div class="text-xs text-slate-500 mt-0.5" th:text="${p.brandTenantId} + ' · ' + ${p.publishedReason}">Brand</div>
+                        <div class="text-[10px] font-mono text-slate-400 mt-0.5 truncate" th:text="'ETag ' + ${p.etagHash}">etag</div>
+                        <div class="mt-2 flex gap-3 text-xs font-semibold">
+                            <a th:href="@{'/passports/' + ${p.passportUid}}" target="_blank" class="text-emerald-700 hover:underline">Open Public QR Page &rarr;</a>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- QA5 Active application.yml Thresholds -->
+            <section class="xl:col-span-4 bg-white rounded-xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+                <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="sliders" class="w-4 h-4 text-emerald-600"></i> Active application.yml Thresholds (QA5)
+                </h2>
+                <div class="text-xs space-y-3">
+                    <div>
+                        <div class="font-semibold text-slate-500 uppercase text-[10px] mb-1.5">Mass-Balance Max Loss Ratios (FR4)</div>
+                        <div class="flex flex-wrap gap-1.5">
+                            <span th:each="entry : ${props.massBalance.maxLossRatioByStep}"
+                                  class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono text-[10px]"
+                                  th:text="${entry.key} + ' ≤ ' + ${entry.value.multiply(100).stripTrailingZeros().toPlainString()} + '%'">CUT ≤ 12%</span>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="font-semibold text-slate-500 uppercase text-[10px] mb-1.5">Supported Certificate Types (FR5)</div>
+                        <div class="flex flex-wrap gap-1.5">
+                            <span th:each="ct : ${props.evidence.supportedCertificateTypes}"
+                                  class="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 font-mono text-[10px]"
+                                  th:text="${ct}">GOTS_ORGANIC</span>
+                        </div>
+                    </div>
+                    <div class="pt-2 border-t border-slate-100 space-y-1 font-mono text-[11px] text-slate-700">
+                        <div>Default Strategy: <strong th:text="${props.footprint.defaultAllocationStrategy}">BY_MASS</strong></div>
+                        <div>CO2e / kWh: <strong th:text="${props.footprint.co2eKgPerKwh}">0.62</strong> kg</div>
+                        <div>Expiry Alert Window: <strong th:text="${props.evidence.expiryWarningDays} + ' days'">30 days</strong></div>
+                        <div>Passport Cache TTL: <strong th:text="${props.passport.cacheTtlSeconds} + 's'">86400s</strong></div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+
+<div th:replace="~{ui/fragments/layout :: scripts}"></div>
+<script>
+async function refreshPassportCards(highlightUid, highlightVersion) {
+    const { data: passports } = await apiCall('/ui/api/passports/current');
+    const grid = document.getElementById('passportCardsGrid');
+    const proxySelect = document.getElementById('proxyUid');
+    if (grid) {
+        grid.innerHTML = passports.map(p => {
+            const isNew = p.passportUid === highlightUid;
+            const ringCls = isNew ? 'ring-2 ring-emerald-500 bg-emerald-50/40 border-emerald-300' : 'bg-white border-slate-200/80';
+            const verCls = isNew ? 'bg-emerald-600 text-white' : 'bg-indigo-100 text-indigo-800';
+            const verText = isNew ? `NEW v${p.versionNumber}` : `v${p.versionNumber}`;
+            return `<div data-passport-uid="${escapeHtml(p.passportUid)}"
+                         class="rounded-xl border shadow-sm p-4 flex items-center gap-4 transition ${ringCls}">
+                <img src="/passports/${encodeURIComponent(p.passportUid)}/qr.png?v=${p.versionNumber}" alt="QR"
+                     class="w-20 h-20 rounded-xl border border-slate-200 bg-white p-1 shrink-0"/>
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2">
+                        <span class="font-mono text-xs font-bold text-slate-900 truncate">${escapeHtml(p.passportUid)}</span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${verCls}">${escapeHtml(verText)}</span>
+                    </div>
+                    <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(p.brandTenantId)} · ${escapeHtml(p.publishedReason)}</div>
+                    <div class="text-[10px] font-mono text-slate-400 mt-0.5 truncate">ETag ${escapeHtml(p.etagHash)}</div>
+                    <div class="mt-2 flex gap-3 text-xs font-semibold">
+                        <a href="/passports/${encodeURIComponent(p.passportUid)}?version=${p.versionNumber}" target="_blank"
+                           class="text-emerald-700 hover:underline">Open Public QR Page (v${p.versionNumber}) &rarr;</a>
+                    </div>
+                </div>
+            </div>`;
+        }).join('');
+
+        if (highlightUid) {
+            const card = grid.querySelector(`[data-passport-uid="${CSS.escape(highlightUid)}"]`);
+            if (card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+    }
+    if (proxySelect && highlightUid) {
+        const exists = Array.from(proxySelect.options).some(o => o.value === highlightUid);
+        if (!exists) {
+            const opt = document.createElement('option');
+            opt.value = highlightUid;
+            opt.textContent = highlightUid;
+            proxySelect.appendChild(opt);
+        }
+        proxySelect.value = highlightUid;
+    }
+}
+
+async function publishPassport(e) {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    try {
+        const { data } = await apiCall('/api/v1/passports', {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({
+                shipmentLotId: f.get('shipmentLotId'),
+                allocationStrategy: f.get('allocationStrategy'),
+                customFields: { publishedVia: 'Enterprise SaaS UI' },
+                reason: f.get('reason')
+            })
+        });
+        await refreshPassportCards(data.passportUid, data.versionNumber);
+        showToast(
+            `Published ${data.passportUid} v${data.versionNumber}!`,
+            'success',
+            { label: 'Open Passport →', href: `/passports/${encodeURIComponent(data.passportUid)}?version=${data.versionNumber}` }
+        );
+    } catch (err) { showToast(err.message, 'error'); }
+}
+
+async function runProxyPreview(overrideUid, overrideRole, overrideTenant) {
+    const uid = overrideUid || document.getElementById('proxyUid').value;
+    const role = overrideRole || document.getElementById('proxyRole').value;
+    const tenant = overrideTenant || document.getElementById('proxyTenant').value;
+    const banner = document.getElementById('proxyBanner');
+    const visual = document.getElementById('proxyVisual');
+
+    try {
+        const url = `/ui/api/passports/${encodeURIComponent(uid)}/preview?role=${encodeURIComponent(role)}&tenant=${encodeURIComponent(tenant)}`;
+        const { data } = await apiCall(url);
+        const p = data.passport;
+        banner.className = 'p-4 rounded-xl border-2 bg-emerald-50 border-emerald-300 text-emerald-900 text-xs font-semibold';
+        banner.textContent = `HTTP 200 OK — Proxy returned ${data.requestedRole} projection for ${p.passportUid} (v${data.versionNumber}, ETag ${data.etag})`;
+        visual.classList.remove('hidden');
+
+        document.getElementById('proxyMeta').innerHTML = `
+            <div><strong>Brand Owner:</strong> <code>${escapeHtml(p.brandTenantId)}</code></div>
+            <div><strong>Verified Claims:</strong> Organic ${p.verifiedOrganicPct}% | Recycled ${p.verifiedRecycledPct}%</div>
+            <div><strong>Active Certs:</strong> ${(p.activeCertifications || []).map(escapeHtml).join(', ') || 'None'}</div>
+            <div><strong>Compliance Warnings:</strong> ${(p.complianceWarnings || []).length}</div>`;
+
+        const secrets = p.confidentialAuditorDetails || [];
+        document.getElementById('proxySecrets').innerHTML = secrets.length
+            ? secrets.map(s => `<div class="p-2 rounded bg-amber-50 border border-amber-200 font-mono text-[11px]">
+                <strong>${escapeHtml(s.partyName)}</strong> | Price: $${s.unitPriceUsd} | Workers: ${s.workerCount}<br>${escapeHtml(s.exactAddress)}
+              </div>`).join('')
+            : '<div class="p-3 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold">0 confidential fields exposed (QA3 Redacted).</div>';
+        showToast(`Proxy returned ${role} view for ${uid}.`, 'success');
+    } catch (err) {
+        banner.className = 'p-4 rounded-xl border-2 bg-rose-50 border-rose-400 text-rose-900 text-xs font-semibold';
+        banner.textContent = `HTTP ${err.status || 403} ACCESS DENIED (QA3 Proxy Enforced): ${err.message}`;
+        visual.classList.add('hidden');
+        showToast(`Blocked (HTTP ${err.status || 403}): ${err.message}`, 'error');
+    }
+}
+
+function testCrossBrand403(btn) {
+    const rivalUid = btn?.dataset?.rivalUid || 'DPP-ST-100-LOT-CTN-104';
+    const rivalTenant = btn?.dataset?.rivalTenant || 'ALPINE-BRAND';
+    runProxyPreview(rivalUid, 'BRAND', rivalTenant);
+}
+</script>
+</body>
+</html>

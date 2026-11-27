@@ -1,0 +1,107 @@
+server:
+  forward-headers-strategy: framework
+
+spring:
+  application:
+    name: threadtrace-dpp
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:threadtrace}
+    username: ${DB_USER:threadtrace}
+    password: ${DB_PASS:threadtrace_local_dev}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 500ms
+  mvc:
+    problemdetails:
+      enabled: true
+  batch:
+    jdbc:
+      initialize-schema: always
+    job:
+      enabled: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: always
+  tracing:
+    sampling:
+      probability: 1.0
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+threadtrace:
+  mass-balance:
+    violation-policy: FLAG_QUARANTINE
+    max-loss-ratio-by-step:
+      RECEIVE: 0.00
+      SPINNING: 0.05
+      WEAVING_KNITTING: 0.04
+      DYEING: 0.06
+      CUT: 0.12
+      SEW: 0.03
+      WASH_DYE: 0.04
+      FINISH: 0.02
+      PACK: 0.01
+      SHIP: 0.00
+  footprint:
+    default-allocation-strategy: BY_MASS
+    co2e-kg-per-kwh: 0.62
+    co2e-kg-per-liter-water: 0.0015
+    process-step-factors:
+      RECEIVE:
+        base-co2e-per-kg: 0.05
+      CUT:
+        base-co2e-per-kg: 0.18
+      SEW:
+        base-co2e-per-kg: 0.42
+      WASH_DYE:
+        base-co2e-per-kg: 1.35
+      FINISH:
+        base-co2e-per-kg: 0.25
+      PACK:
+        base-co2e-per-kg: 0.10
+      SHIP:
+        base-co2e-per-kg: 0.30
+  evidence:
+    storage-mode: LOCAL_DISK
+    local-directory: ${EVIDENCE_STORAGE_DIR:./target/evidence-storage}
+    expiry-warning-days: 30
+    supported-certificate-types:
+      - GOTS_ORGANIC
+      - GRS_RECYCLED
+      - OEKO_TEX_100
+      - ISO_14001
+      - LAB_TEST_AZO_FREE
+  passport:
+    public-base-url: ${PUBLIC_BASE_URL:http://localhost:8080}
+    cache-ttl-seconds: 86400
+    default-care-instructions: "Machine wash cold (30C), gentle cycle, line dry in shade, warm iron if needed."
+    default-end-of-life-guidance: "Return via brand take-back bin or municipal textile recycling stream."

@@ -1,0 +1,9 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:threadtrace-db}:${DB_PORT:5432}/${DB_NAME:threadtrace}
+    username: ${DB_USER:threadtrace}
+    password: ${DB_PASS:threadtrace_local_dev}
+  data:
+    redis:
+      host: ${REDIS_HOST:threadtrace-redis}
+      port: ${REDIS_PORT:6379}
